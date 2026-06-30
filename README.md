@@ -32,6 +32,71 @@ Em resumo, você vai:
 
 ---
 
+## 🚀 Solução implementada neste repositório
+
+Esta solução usa **Python + pandas + Parquet**. A escolha por Parquet deixa a base final em
+um formato colunar, comprimido e rápido de consultar em notebooks, DuckDB, Power BI ou outros
+ambientes de análise.
+
+### Estrutura criada
+
+```
+src/
+├── extrair.py       # descompacta os ZIPs de dados_compactos/
+├── consolidar.py    # lê os CSVs, prepara a base e salva Parquet
+└── utils.py         # funções compartilhadas de leitura, parsing e classificação
+
+requirements.txt
+```
+
+### Como rodar do zero
+
+No Windows PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+
+python -m src.extrair
+python -m src.consolidar
+```
+
+Também é possível rodar apenas a consolidação; por padrão ela já executa a extração antes:
+
+```powershell
+python -m src.consolidar
+```
+
+### Saídas geradas
+
+Após a execução, os arquivos principais ficam em:
+
+| Caminho | Descrição |
+|---|---|
+| `dados_extraidos/<ano>/finbra.csv` | CSVs descompactados por ano |
+| `dados_processados/finbra_consolidado.parquet` | Base única consolidada de 2020 a 2025 |
+| `dados_processados/resumo_completude.csv` | Contagem de capitais e linhas por ano |
+
+### Preparação aplicada
+
+O pipeline:
+
+- lê os CSVs com `encoding="latin-1"`, `sep=";"`, `skiprows=3` e decimal brasileiro;
+- adiciona a coluna `ano` a partir da pasta do arquivo;
+- padroniza nomes de colunas para `snake_case`;
+- transforma `valor` em número e `populacao` em inteiro anulável;
+- extrai o nome da `capital`;
+- classifica `conta` em `funcao`, `subfuncao`, `total`, `demais_subfuncoes` ou `outra`;
+- cria campos úteis para análise: `codigo_funcao`, `nome_funcao`, `codigo_subfuncao`,
+  `nome_subfuncao`, `eh_total` e `eh_demais_subfuncoes`.
+
+Para evitar dupla contagem em análises por função, filtre `tipo_conta == "funcao"`. Para
+análises detalhadas por subfunção, use `tipo_conta == "subfuncao"` ou avalie separadamente
+as linhas marcadas como `eh_demais_subfuncoes`.
+
+---
+
 ## 📦 Sobre os dados
 
 ### Fonte
